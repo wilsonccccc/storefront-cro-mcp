@@ -1,0 +1,58 @@
+{
+  "name": "gmv-storefront-cro-mcp",
+  "version": "1.0.0",
+  "description": "Offline, zero-network MIT MCP server implementing 6 deterministic e-commerce storefront CRO, technical SEO, GMC policy, email deliverability, and UTM/PII audit tools: Shopify Liquid, PDP CRO HTML, Klaviyo 102 KB email HTML, robots.txt & sitemap.xml SEO, GMC store policies, and campaign UTM/PII link hygiene.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "gmv-storefront-cro-mcp": "./bin/storefront-cro-mcp.mjs"
+  },
+  "main": "./src/server.mjs",
+  "files": [
+    "bin/",
+    "src/",
+    "glama.json",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/storefront-cro-mcp.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check bin/storefront-cro-mcp.mjs src/*.mjs src/lib/*.mjs src/tools/*.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gmvdotdev/storefront-cro-mcp.git"
+  },
+  "homepage": "https://gmv.dev/tools/gmv-storefront-cro-mcp",
+  "bugs": {
+    "url": "https://github.com/gmvdotdev/storefront-cro-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ecommerce",
+    "shopify-liquid",
+    "cro",
+    "pdp-audit",
+    "klaviyo",
+    "email-deliverability",
+    "technical-seo",
+    "robots-txt",
+    "sitemap-xml",
+    "google-merchant-center",
+    "utm-taxonomy",
+    "pii-scanner",
+    "offline-first",
+    "ai-agents"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.0"
+  }
+}

@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Verify zero outbound network imports or fetch calls
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const files = [
+              "bin/storefront-cro-mcp.mjs",
+              "src/server.mjs",
+              ...fs.readdirSync("src/lib").map(f => path.join("src/lib", f)),
+              ...fs.readdirSync("src/tools").map(f => path.join("src/tools", f)),
+            ];
+            const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+            const forbidden = /\b(fetch\s*\(|node:http|node:https|node:net|node:tls|node:dns|node:dgram|child_process)\b/;
+            for (const f of files) {
+              const src = stripComments(fs.readFileSync(f, "utf8"));
+              const m = src.match(forbidden);
+              if (m) throw new Error(`Forbidden network/exec token "${m[0]}" found in ${f}`);
+            }
+            console.log(`Zero-network audit passed across ${files.length} source files.`);
+          '
+
+      - name: Run unit and MCP stdio integration tests
+        run: npm test
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t storefront-cro-mcp .
+
+      - name: Verify offline stdio MCP introspection (--network=none)
+        run: |
+          OUT=$(printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"ci-docker-smoke","version":"1.0.0"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"audit_shopify_liquid","arguments":{"liquid":"<section><img src=\"hero.jpg\" width=\"1200\" height=\"800\" alt=\"Hero\" /></section>","templateType":"section"}}}' \
+            | docker run --rm -i --network=none storefront-cro-mcp)
+          node -e '
+            const lines = process.argv[1].trim().split("\n").map(l => JSON.parse(l));
+            if (lines.length !== 3) throw new Error(`Expected 3 JSON-RPC responses, got ${lines.length}`);
+            const init = lines[0], list = lines[1], call = lines[2];
+            if (!init.result?.serverInfo?.name) throw new Error("Missing serverInfo");
+            const names = list.result.tools.map(t => t.name).sort();
+            const expected = [
+              "audit_klaviyo_email_html",
+              "audit_pdp_cro_html",
+              "audit_robots_sitemap_seo",
+              "audit_shopify_liquid",
+              "audit_store_policies_trust",
+              "audit_utm_pii_links",
+            ];
+            if (JSON.stringify(names) !== JSON.stringify(expected)) {
+              throw new Error(`Tool list mismatch: ${JSON.stringify(names)}`);
+            }
+            if (call.result?.isError) throw new Error("Unexpected isError from audit_shopify_liquid");
+            console.log(`Docker offline (--network=none) introspection passed: ${init.result.serverInfo.name}@${init.result.serverInfo.version}, ${names.length} tools.`);
+          ' "$OUT"

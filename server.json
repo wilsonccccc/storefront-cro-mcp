@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.gmv/storefront-cro-mcp",
+  "title": "GMV Storefront CRO, SEO & Email Audit MCP (Offline)",
+  "description": "Offline CRO/SEO MCP: Liquid, PDP HTML, Klaviyo 102KB email, robots/sitemap, GMC policies & UTM/PII.",
+  "version": "1.0.0",
+  "websiteUrl": "https://gmv.dev/tools/gmv-storefront-cro-mcp",
+  "repository": {
+    "url": "https://github.com/gmvdotdev/storefront-cro-mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://gmv.dev/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/gmvdotdev/storefront-cro-mcp:1.0.0",
+      "runtimeHint": "docker",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,778 @@
+{
+  "kind": "mcp-v1",
+  "testedAt": "2026-12-09T23:59:43.009Z",
+  "serverName": "gmv-storefront-cro-mcp",
+  "serverVersion": "1.0.0",
+  "protocolVersion": "2025-03-26",
+  "transport": "stdio",
+  "offlineVerified": true,
+  "dockerNetworkNoneVerified": true,
+  "runnerHost": "GMV QA MCP Harness",
+  "runnerRuntime": "Node.js v24.22.1",
+  "durationMs": 104.25,
+  "toolCount": 6,
+  "tools": [
+    {
+      "name": "audit_shopify_liquid",
+      "title": "Audit Shopify Liquid Template & Section",
+      "description": "Static performance, Core Web Vitals (CLS/LCP), security, and syntax auditor for Shopify Liquid templates, sections, and snippets (<= 2 MB): flags render-blocking <script> tags, deprecated | img_url filters, <img> missing width/height or loading=\"lazy\", nested {% for %} N+1 loops over collections/products, unminified inline CSS/JS bloat, hardcoded insecure HTTP assets, unescaped {{ request... }} reflection, and unclosed Liquid tags.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "liquid",
+          "type": "string",
+          "required": true,
+          "description": "Raw UTF-8 Shopify Liquid template, section, or snippet source code (max 2 MB).",
+          "example": "<script src=\"https://cdn.lumina.shop/legacy-slider.js\"></script>\n<section class=\"featured-grid\">\n  <img class=\"hero-banner\" src=\"{{ section.settings.banner | img_url: '1600x' }}\" alt=\"Summer Glow\">\n  {% for col in collections %}\n    {% for prod in col.products %}\n      <div class=\"card\">\n        <img src=\"http://legacy.lumina.shop/thumbs/{{ prod.handle }}.jpg\" alt=\"{{ prod.title }}\">\n      </div>\n    {% endfor %}\n  {% endfor %}\n  <div class=\"breadcrumb\">{{ request.path }}</div>\n  {% if section.settings.show_cta %}\n    <a href=\"/collections/all\">Shop All</a>\n</section>"
+        },
+        {
+          "name": "templateType",
+          "type": "string",
+          "required": false,
+          "description": "Template context hint: \"product\", \"collection\", \"theme\", \"section\", or \"snippet\" (default \"section\").",
+          "example": "collection"
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "required": false,
+          "description": "Optional relative template file name for report labeling (e.g. \"sections/main-product.liquid\").",
+          "example": "sections/featured-collection-grid.liquid"
+        }
+      ],
+      "sampleInput": {
+        "templateType": "collection",
+        "fileName": "sections/featured-collection-grid.liquid",
+        "liquid": "<script src=\"https://cdn.lumina.shop/legacy-slider.js\"></script>\n<section class=\"featured-grid\">\n  <img class=\"hero-banner\" src=\"{{ section.settings.banner | img_url: '1600x' }}\" alt=\"Summer Glow\">\n  {% for col in collections %}\n    {% for prod in col.products %}\n      <div class=\"card\">\n        <img src=\"http://legacy.lumina.shop/thumbs/{{ prod.handle }}.jpg\" alt=\"{{ prod.title }}\">\n      </div>\n    {% endfor %}\n  {% endfor %}\n  <div class=\"breadcrumb\">{{ request.path }}</div>\n  {% if section.settings.show_cta %}\n    <a href=\"/collections/all\">Shop All</a>\n</section>"
+      },
+      "sampleOutput": {
+        "templateType": "collection",
+        "fileName": "sections/featured-collection-grid.liquid",
+        "score": 0,
+        "grade": "F",
+        "metrics": {
+          "lineCount": 14,
+          "byteSize": 574,
+          "scriptCount": 1,
+          "renderBlockingScriptCount": 1,
+          "inlineStyleCount": 0,
+          "inlineAssetBytes": 0,
+          "imageCount": 2,
+          "imagesMissingDimensions": 2,
+          "imagesMissingLazyLoading": 1,
+          "deprecatedImgUrlCount": 1,
+          "forLoopCount": 2,
+          "nestedLoopCount": 1,
+          "insecureHttpAssetCount": 1,
+          "unescapedReflectionCount": 1,
+          "unclosedTagCount": 1
+        },
+        "findings": [
+          {
+            "severity": "critical",
+            "ruleId": "LIQUID_NESTED_COLLECTION_PRODUCT_LOOP",
+            "line": 5,
+            "message": "Nested N+1 Liquid {% for %} loop (\"col.products\" inside \"collections\" opened on line 4) severely degrades TTFB on large catalogs.",
+            "fix": "Eliminate nested collections/products loops by using metafields, explicit \"limit:\" caps, section blocks, or pre-filtered handles."
+          },
+          {
+            "severity": "critical",
+            "ruleId": "LIQUID_UNCLOSED_TAG",
+            "line": 12,
+            "message": "Unclosed Liquid \"{% if %}\" tag opened on line 12 is never closed.",
+            "fix": "Add \"{% endif %}\" to close the block."
+          },
+          {
+            "severity": "high",
+            "ruleId": "LIQUID_RENDER_BLOCKING_SCRIPT",
+            "line": 1,
+            "message": "Render-blocking <script src=\"https://cdn.lumina.shop/legacy-slider.js\"> lacks \"defer\" or \"async\".",
+            "fix": "Add the \"defer\" (preferred for theme scripts) or \"async\" attribute to avoid blocking First Contentful Paint."
+          },
+          {
+            "severity": "high",
+            "ruleId": "LIQUID_IMG_MISSING_DIMENSIONS",
+            "line": 3,
+            "message": "<img> tag is missing explicit width and height attribute(s), creating Cumulative Layout Shift (CLS) risk.",
+            "fix": "Add explicit numeric or Liquid \"width\" and \"height\" attributes (or render via \"{{ image | image_url: width: 800 | image_tag }}\")."
+          },
+          {
+            "severity": "high",
+            "ruleId": "LIQUID_IMG_MISSING_DIMENSIONS",
+            "line": 7,
+            "message": "<img> tag is missing explicit width and height attribute(s), creating Cumulative Layout Shift (CLS) risk.",
+            "fix": "Add explicit numeric or Liquid \"width\" and \"height\" attributes (or render via \"{{ image | image_url: width: 800 | image_tag }}\")."
+          },
+          {
+            "severity": "high",
+            "ruleId": "LIQUID_INSECURE_HTTP_ASSET",
+            "line": 7,
+            "message": "Hardcoded insecure HTTP asset on <img src=\"http://legacy.lumina.shop/thumbs/{{ prod.handle }}.jpg\"> causes mixed-content blocking.",
+            "fix": "Switch the URL to \"https://\" or serve via Shopify CDN using \"asset_url\" / \"file_url\"."
+          },
+          {
+            "severity": "high",
+            "ruleId": "LIQUID_UNESCAPED_REQUEST_REFLECTION",
+            "line": 11,
+            "message": "Unescaped reflection of \"request.path\" in Liquid output increases XSS / HTML injection risk.",
+            "fix": "Apply \"| escape\" (or \"| json\" inside <script> blocks) before rendering request paths, search terms, or URL query parameters."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "LIQUID_DEPRECATED_IMG_URL",
+            "line": 3,
+            "message": "Deprecated Shopify filter \"| img_url\" found in Liquid expression.",
+            "fix": "Replace \"| img_url\" with the modern \"| image_url: width: 800 | image_tag\" filter for responsive srcset and automatic width/height."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "LIQUID_IMG_MISSING_LAZY_LOADING",
+            "line": 7,
+            "message": "Non-hero <img> tag is missing loading=\"lazy\", wasting initial bandwidth and delaying LCP.",
+            "fix": "Add loading=\"lazy\" (and decoding=\"async\") to below-the-fold and looped card images."
+          }
+        ]
+      },
+      "sampleTextPreview": "Shopify Liquid Audit (sections/featured-collection-grid.liquid) [collection]: Score 0/100 (Grade F)\nMetrics: 14 lines, 574 bytes, 1 scripts (1 render-blocking), 2 images (2 missing dimensions, 1 missing lazy), 1 nested loops, 1 unclosed tags.\nFindings (9):\n- [CRITICAL] L5 LIQUID_NESTED_COLLECTION_PRODUCT_LOOP: Nested N+1 Liquid {% for %} loop (\"col.products\" inside \"collections\" opened on line 4) severely degrades TTFB on large catalogs.\n- [CRITICAL] L12 LIQUID_UNCLOSED_TAG: Unclosed Liquid \"...",
+      "durationMs": 8.4,
+      "assertionsPassed": 15,
+      "assertionsTotal": 15
+    },
+    {
+      "name": "audit_pdp_cro_html",
+      "title": "Audit Product Detail Page (PDP) CRO & Trust HTML",
+      "description": "Static CRO, buyer-trust, accessibility, and schema.org JSON-LD auditor for e-commerce Product Detail Page HTML (<= 2 MB): checks single clear <h1>, visible price & compare-at savings clarity, primary Add-to-Cart/Buy CTA presence & accessibility, review/star social proof, JSON-LD Product + Offer + AggregateRating validity, image alt coverage %, shipping/returns/guarantee reassurance, mobile viewport meta, and sticky mobile CTA.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "html",
+          "type": "string",
+          "required": true,
+          "description": "Raw UTF-8 e-commerce Product Detail Page HTML markup (max 2 MB).",
+          "example": "<!doctype html><html lang=\"en\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Product\",\"name\":\"Botanical Barrier Repair Serum\",\"image\":[\"https://cdn.lumina.shop/serum-front.jpg\"],\"offers\":{\"@type\":\"Offer\",\"price\":\"58.00\",\"priceCurrency\":\"USD\",\"availability\":\"https://schema.org/InStock\"},\"aggregateRating\":{\"@type\":\"AggregateRating\",\"ratingValue\":\"4.9\",\"reviewCount\":\"612\"}}</script></head><body><main><div class=\"gallery\"><img src=\"https://cdn.lumina.shop/serum-front.jpg\" alt=\"Botanical Barrier Repair Serum 30ml\"><img src=\"https://cdn.lumina.shop/serum-dropper.jpg\" alt=\"Glass dropper texture close-up\"><img src=\"https://cdn.lumina.shop/serum-lifestyle.jpg\"></div><h1>Botanical Barrier Repair Serum</h1><div class=\"jdgm-widget\">★★★★★ 4.9/5 (612 verified reviews)</div><div class=\"product-price\"><span>$58.00</span> <s>$72.00</s> <span>Save 19%</span></div><form action=\"/cart/add\" method=\"post\"><button type=\"submit\" name=\"add\" class=\"product-form__submit\">Add to Cart</button></form><p>Free shipping over $50 · Ships within 1-2 business days · 30-day free returns &amp; money-back guarantee.</p><div class=\"sticky-atc\" style=\"position:sticky;bottom:0;\"><button type=\"button\">Add to Cart — $58.00</button></div></main></body></html>"
+        },
+        {
+          "name": "targetPlatform",
+          "type": "string",
+          "required": false,
+          "description": "Storefront platform hint: \"shopify\", \"woocommerce\", \"bigcommerce\", or \"custom\" (default \"custom\").",
+          "example": "shopify"
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": false,
+          "description": "Optional expected 3-letter ISO-4217 currency code (e.g. \"USD\", \"EUR\", \"GBP\") to cross-check against Product Offer JSON-LD.",
+          "example": "USD"
+        }
+      ],
+      "sampleInput": {
+        "targetPlatform": "shopify",
+        "currency": "USD",
+        "html": "<!doctype html><html lang=\"en\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Product\",\"name\":\"Botanical Barrier Repair Serum\",\"image\":[\"https://cdn.lumina.shop/serum-front.jpg\"],\"offers\":{\"@type\":\"Offer\",\"price\":\"58.00\",\"priceCurrency\":\"USD\",\"availability\":\"https://schema.org/InStock\"},\"aggregateRating\":{\"@type\":\"AggregateRating\",\"ratingValue\":\"4.9\",\"reviewCount\":\"612\"}}</script></head><body><main><div class=\"gallery\"><img src=\"https://cdn.lumina.shop/serum-front.jpg\" alt=\"Botanical Barrier Repair Serum 30ml\"><img src=\"https://cdn.lumina.shop/serum-dropper.jpg\" alt=\"Glass dropper texture close-up\"><img src=\"https://cdn.lumina.shop/serum-lifestyle.jpg\"></div><h1>Botanical Barrier Repair Serum</h1><div class=\"jdgm-widget\">★★★★★ 4.9/5 (612 verified reviews)</div><div class=\"product-price\"><span>$58.00</span> <s>$72.00</s> <span>Save 19%</span></div><form action=\"/cart/add\" method=\"post\"><button type=\"submit\" name=\"add\" class=\"product-form__submit\">Add to Cart</button></form><p>Free shipping over $50 · Ships within 1-2 business days · 30-day free returns &amp; money-back guarantee.</p><div class=\"sticky-atc\" style=\"position:sticky;bottom:0;\"><button type=\"button\">Add to Cart — $58.00</button></div></main></body></html>"
+      },
+      "sampleOutput": {
+        "targetPlatform": "shopify",
+        "currency": "USD",
+        "score": 94,
+        "grade": "A",
+        "signals": {
+          "h1Count": 1,
+          "h1Text": "Botanical Barrier Repair Serum",
+          "hasVisiblePrice": true,
+          "hasCompareAtPrice": true,
+          "hasSavingsClarity": true,
+          "hasPrimaryCta": true,
+          "primaryCtaText": "Add to Cart — $58.00",
+          "hasCartAddForm": true,
+          "hasAccessibleCta": true,
+          "hasStickyCta": true,
+          "hasSocialProof": true,
+          "hasViewportMeta": true,
+          "imageCount": 3,
+          "imagesWithAlt": 2,
+          "altCoveragePct": 66.7,
+          "hasShippingReassurance": true,
+          "hasReturnsReassurance": true,
+          "hasGuaranteeSignal": true
+        },
+        "schemaSummary": {
+          "jsonLdBlockCount": 1,
+          "validBlockCount": 1,
+          "invalidBlockCount": 0,
+          "hasProduct": true,
+          "hasOffer": true,
+          "hasCompleteOffer": true,
+          "hasAggregateRating": true,
+          "currencies": [
+            "USD"
+          ],
+          "errors": []
+        },
+        "findings": [
+          {
+            "severity": "medium",
+            "ruleId": "PDP_LOW_IMAGE_ALT_COVERAGE",
+            "impact": "medium",
+            "line": 1,
+            "message": "Only 2/3 (66.7%) PDP images have descriptive alt text.",
+            "fix": "Add descriptive, keyword-accurate alt attributes to every product photo for ADA accessibility and Google Images discovery."
+          }
+        ]
+      },
+      "sampleTextPreview": "PDP CRO & Trust Audit [shopify]: Score 94/100 (Grade A)\nSignals: H1=1, Price=true, PrimaryCTA=true (\"Add to Cart — $58.00\"), SocialProof=true, AltCoverage=66.7%, Viewport=true, ProductSchema=true (Offer=true, Rating=true).\nFindings (1):\n- [MEDIUM] PDP_LOW_IMAGE_ALT_COVERAGE: Only 2/3 (66.7%) PDP images have descriptive alt text.",
+      "durationMs": 2.85,
+      "assertionsPassed": 17,
+      "assertionsTotal": 17
+    },
+    {
+      "name": "audit_klaviyo_email_html",
+      "title": "Audit Klaviyo / Marketing Email HTML & Gmail 102 KB Clipping",
+      "description": "Static deliverability and rendering auditor for Klaviyo and Shopify marketing emails (<= 2 MB): measures exact UTF-8 byte size against Gmail's 102 KB (104,448-byte) clipping threshold and 90 KB warning threshold, dark-mode readiness (color-scheme meta + prefers-color-scheme: dark), text-to-image ratio & missing image alt tags, Klaviyo/Liquid merge tag balance, mandatory unsubscribe/manage-preferences token, insecure http:// links, unsupported <video>/<form>/<script> tags, and subject/preview length & spam triggers.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "html",
+          "type": "string",
+          "required": true,
+          "description": "Raw UTF-8 marketing email HTML template (max 2 MB).",
+          "example": "<!doctype html><html><head><title>VIP Early Access</title></head><body><table role=\"presentation\" width=\"600\"><tr><td><img src=\"https://cdn.lumina.shop/bfcm-hero.jpg\" width=\"600\" height=\"320\"><h1>VIP Early Access Is Live</h1><p>Hi {{ first_name|default:'friend' }}, unlock 25% off our entire skincare routine before public launch. Free 2-day domestic shipping applies automatically on orders over $60. {% if person.vip %}Your complimentary travel cleanser is already in your cart.{% endif %}</p><video src=\"https://cdn.lumina.shop/demo.mp4\"></video><a href=\"http://www.lumina.shop/collections/bfcm\">Shop VIP Sale</a><footer>{% manage_preferences %} | {% unsubscribe %}</footer></td></tr></table></body></html>"
+        },
+        {
+          "name": "subjectLine",
+          "type": "string",
+          "required": false,
+          "description": "Optional email subject line to audit for mobile length truncation, ALL-CAPS shouting, and spam-trigger phrases.",
+          "example": "ACT NOW!!! 100% FREE gift with our VIP Early Access"
+        },
+        {
+          "name": "previewText",
+          "type": "string",
+          "required": false,
+          "description": "Optional inbox preview / preheader text to audit for ideal length (40–90 chars) and spam triggers.",
+          "example": "Exclusive early access for VIP subscribers — free shipping on orders over $60."
+        }
+      ],
+      "sampleInput": {
+        "subjectLine": "ACT NOW!!! 100% FREE gift with our VIP Early Access",
+        "previewText": "Exclusive early access for VIP subscribers — free shipping on orders over $60.",
+        "html": "<!doctype html><html><head><title>VIP Early Access</title></head><body><table role=\"presentation\" width=\"600\"><tr><td><img src=\"https://cdn.lumina.shop/bfcm-hero.jpg\" width=\"600\" height=\"320\"><h1>VIP Early Access Is Live</h1><p>Hi {{ first_name|default:'friend' }}, unlock 25% off our entire skincare routine before public launch. Free 2-day domestic shipping applies automatically on orders over $60. {% if person.vip %}Your complimentary travel cleanser is already in your cart.{% endif %}</p><video src=\"https://cdn.lumina.shop/demo.mp4\"></video><a href=\"http://www.lumina.shop/collections/bfcm\">Shop VIP Sale</a><footer>{% manage_preferences %} | {% unsubscribe %}</footer></td></tr></table></body></html>"
+      },
+      "sampleOutput": {
+        "score": 53,
+        "grade": "F",
+        "gmailClipRisk": "safe",
+        "byteSize": 709,
+        "clipThresholdBytes": 104448,
+        "warningThresholdBytes": 92160,
+        "metrics": {
+          "byteSize": 709,
+          "kbSize": 0.69,
+          "percentOfClipLimit": 0.68,
+          "hasDarkModeMeta": false,
+          "hasDarkModeMediaQuery": false,
+          "imageCount": 1,
+          "contentImageCount": 1,
+          "imagesMissingAlt": 1,
+          "visibleTextChars": 347,
+          "textToImageCharsPerImg": 347,
+          "mergeTagErrors": 0,
+          "hasUnsubscribeToken": true,
+          "insecureHttpCount": 1,
+          "unsupportedTagCount": 1,
+          "subjectLength": 51,
+          "previewTextLength": 78
+        },
+        "findings": [
+          {
+            "severity": "high",
+            "ruleId": "EMAIL_INSECURE_HTTP_LINK",
+            "line": 1,
+            "message": "Insecure \"http://\" URL on <a href=\"http://www.lumina.shop/collections/bfcm\"> degrades trust and deliverability.",
+            "fix": "Upgrade all email links and hosted image assets to HTTPS."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "EMAIL_IMG_MISSING_ALT",
+            "line": 1,
+            "message": "Email <img> is missing descriptive alt text (blank box when images are blocked by inbox clients).",
+            "fix": "Add descriptive alt text conveying the offer/CTA, or set alt=\"\" role=\"presentation\" for purely decorative spacers."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "EMAIL_NO_DARK_MODE_SUPPORT",
+            "line": 1,
+            "message": "Email lacks both <meta name=\"color-scheme\" content=\"light dark\"> and @media (prefers-color-scheme: dark) CSS rules.",
+            "fix": "Add <meta name=\"color-scheme\" content=\"light dark\">, <meta name=\"supported-color-schemes\" content=\"light dark\">, and explicit dark-mode CSS overrides for brand surfaces and logos."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "EMAIL_SPAM_TRIGGER_WORDS",
+            "message": "Subject line contains spam-filter trigger phrase(s): \"100% free\", \"act now\".",
+            "fix": "Rewrite subject line using clear product/benefit phrasing rather than promotional spam triggers.",
+            "line": 1
+          },
+          {
+            "severity": "medium",
+            "ruleId": "EMAIL_SUBJECT_SHOUTING",
+            "message": "Subject line uses excessive ALL-CAPS or repeated punctuation (\"!!!\" / \"$$$\"), hurting inbox placement.",
+            "fix": "Use sentence or title case with at most a single exclamation mark in subject line.",
+            "line": 1
+          },
+          {
+            "severity": "medium",
+            "ruleId": "EMAIL_UNSUPPORTED_TAG",
+            "line": 1,
+            "message": "Unsupported email HTML tag <video> is stripped by major inbox clients and can trigger spam filters.",
+            "fix": "Replace <video> with a static thumbnail image (or lightweight GIF) with a play-button overlay linking to your landing page."
+          }
+        ]
+      },
+      "sampleTextPreview": "Klaviyo / Marketing Email Audit: Score 53/100 (Grade F) · Gmail Clip Risk: SAFE (709 / 104448 bytes, 0.69 KB)\nChecks: Unsubscribe=true, MergeTagErrors=0, DarkMode=none, Images=1 (1 missing alt), VisibleText=347 chars, InsecureHttp=1, UnsupportedTags=1.\nFindings (6):\n- [HIGH] EMAIL_INSECURE_HTTP_LINK: Insecure \"http://\" URL on <a href=\"http://www.lumina.shop/collections/bfcm\"> degrades trust and deliverability.\n- [MEDIUM] EMAIL_IMG_MISSING_ALT: Email <img> is missing descriptive alt text (blan...",
+      "durationMs": 0.93,
+      "assertionsPassed": 12,
+      "assertionsTotal": 12
+    },
+    {
+      "name": "audit_robots_sitemap_seo",
+      "title": "Audit Storefront robots.txt, sitemap.xml & AI Crawlers",
+      "description": "Static technical SEO and AI-crawler auditor for e-commerce robots.txt and/or sitemap.xml (<= 2 MB each; at least one required): detects catastrophic global Disallow: /, missing crawl-budget guards (/cart, /checkout, /account, *+*, *sort_by=*, *filter.*), AI crawler directives (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended), Sitemap origin match, 50,000-URL limit, duplicate <loc>, non-HTTPS/staging leaks, query-string pollution, and invalid ISO-8601 <lastmod> dates.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "robotsTxt",
+          "type": "string",
+          "required": false,
+          "description": "Optional raw UTF-8 robots.txt file contents (max 2 MB). Provide robotsTxt, sitemapXml, or both.",
+          "example": "User-agent: *\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nSitemap: https://www.lumina.shop/sitemap.xml"
+        },
+        {
+          "name": "sitemapXml",
+          "type": "string",
+          "required": false,
+          "description": "Optional raw UTF-8 sitemap.xml (<urlset> or <sitemapindex>) contents (max 2 MB). Provide robotsTxt, sitemapXml, or both.",
+          "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://www.lumina.shop/</loc><lastmod>2026-11-15</lastmod></url>\n  <url><loc>https://www.lumina.shop/products/barrier-serum</loc><lastmod>2026-11-14T10:00:00Z</lastmod></url>\n  <url><loc>https://www.lumina.shop/products/barrier-serum</loc><lastmod>2026-02-30</lastmod></url>\n  <url><loc>https://www.lumina.shop/collections/skincare?sort_by=best-selling</loc><lastmod>2026-11-10</lastmod></url>\n</urlset>"
+        },
+        {
+          "name": "canonicalOrigin",
+          "type": "string",
+          "required": false,
+          "description": "Optional canonical production storefront origin (e.g. \"https://www.example.com\") to detect domain/protocol mismatches and staging leaks.",
+          "example": "https://www.lumina.shop"
+        }
+      ],
+      "sampleInput": {
+        "canonicalOrigin": "https://www.lumina.shop",
+        "robotsTxt": "User-agent: *\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nSitemap: https://www.lumina.shop/sitemap.xml\n",
+        "sitemapXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://www.lumina.shop/</loc><lastmod>2026-11-15</lastmod></url>\n  <url><loc>https://www.lumina.shop/products/barrier-serum</loc><lastmod>2026-11-14T10:00:00Z</lastmod></url>\n  <url><loc>https://www.lumina.shop/products/barrier-serum</loc><lastmod>2026-02-30</lastmod></url>\n  <url><loc>https://www.lumina.shop/collections/skincare?sort_by=best-selling</loc><lastmod>2026-11-10</lastmod></url>\n</urlset>"
+      },
+      "sampleOutput": {
+        "score": 60,
+        "grade": "D",
+        "canonicalOrigin": "https://www.lumina.shop",
+        "robotsSummary": {
+          "provided": true,
+          "lineCount": 13,
+          "userAgentCount": 3,
+          "hasGlobalDisallowAll": false,
+          "sitemapDeclarations": [
+            "https://www.lumina.shop/sitemap.xml"
+          ],
+          "matchedCrawlGuards": [
+            "/cart",
+            "/checkout",
+            "/account"
+          ],
+          "missingCrawlGuards": [
+            "*+*",
+            "*sort_by=*",
+            "*filter.*"
+          ]
+        },
+        "sitemapSummary": {
+          "provided": true,
+          "format": "urlset",
+          "urlCount": 4,
+          "exceeds50kLimit": false,
+          "duplicateLocCount": 1,
+          "nonHttpsCount": 0,
+          "stagingLeakCount": 0,
+          "originMismatchCount": 0,
+          "queryParamUrlCount": 1,
+          "invalidLastmodCount": 1,
+          "invalidLocCount": 0
+        },
+        "aiCrawlerAccess": {
+          "GPTBot": "explicit_disallow",
+          "OAI-SearchBot": "explicit_allow",
+          "ClaudeBot": "inherited_allow",
+          "PerplexityBot": "inherited_allow",
+          "Google-Extended": "inherited_allow"
+        },
+        "findings": [
+          {
+            "severity": "high",
+            "ruleId": "SEO_SITEMAP_DUPLICATE_LOC",
+            "line": 1,
+            "message": "Found 1 duplicate <loc> URL entry/entries (e.g. https://www.lumina.shop/products/barrier-serum).",
+            "fix": "Deduplicate sitemap URLs so each canonical page appears exactly once."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "SEO_ROBOTS_MISSING_FACET_GUARDS",
+            "line": 1,
+            "message": "Missing robots.txt crawl-budget guards for faceted/sorted URL traps: *+*, *sort_by=*, *filter.*.",
+            "fix": "Add Disallow patterns for tag combinations (\"*+*\"), sort parameters (\"*sort_by=*\"), and filter facets (\"*filter.*\") to prevent infinite crawl traps."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "SEO_SITEMAP_INVALID_LASTMOD",
+            "line": 1,
+            "message": "Found 1 invalid ISO-8601 <lastmod> value(s) (e.g. 2026-02-30).",
+            "fix": "Format <lastmod> using valid W3C Datetime ISO-8601 values (e.g. \"2026-11-15\" or \"2026-11-15T14:30:00Z\")."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "SEO_SITEMAP_QUERY_POLLUTION",
+            "line": 1,
+            "message": "Found 1 parameterized URL(s) with \"?\" query strings in sitemap (e.g. https://www.lumina.shop/collections/skincare?sort_by=best-selling).",
+            "fix": "Strip sort, filter, variant, and UTM tracking query parameters from sitemap.xml — list clean canonical URLs only."
+          }
+        ]
+      },
+      "sampleTextPreview": "Technical SEO Audit (robots.txt / sitemap.xml): Score 60/100 (Grade D)\nRobots: provided=true, globalDisallow=false, sitemaps=1, missingGuards=3.\nSitemap: provided=true, urls=4, dupes=1, nonHttps=0, stagingLeaks=0, queryPollution=1, invalidLastmod=1.\nAI Crawlers: GPTBot=explicit_disallow, OAI-SearchBot=explicit_allow, ClaudeBot=inherited_allow, PerplexityBot=inherited_allow, Google-Extended=inherited_allow\nFindings (4):\n- [HIGH] SEO_SITEMAP_DUPLICATE_LOC: Found 1 duplicate <loc> URL entry/entr...",
+      "durationMs": 1.79,
+      "assertionsPassed": 19,
+      "assertionsTotal": 19
+    },
+    {
+      "name": "audit_store_policies_trust",
+      "title": "Audit Store Policies for Google Merchant Center & Buyer Trust",
+      "description": "Static Google Merchant Center (GMC) and buyer-trust completeness auditor for shipping, return, privacy, and contact policies (<= 2 MB each; at least one required): checks handling & transit delivery windows, return window length, return shipping fee responsibility, refund turnaround timeframe, real non-placeholder support contact details, international customs/duties disclosure, and GDPR/CCPA rights markers — outputting gmcReadiness and copy-ready recommendedClauses[].",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "shippingPolicy",
+          "type": "string",
+          "required": false,
+          "description": "Optional Shipping Policy plain text or HTML (max 2 MB).",
+          "example": "Orders are processed within 1-2 business days. Standard domestic delivery takes 3-5 business days ($5.95 flat rate, free shipping over $50)."
+        },
+        {
+          "name": "returnPolicy",
+          "type": "string",
+          "required": false,
+          "description": "Optional Return & Refund Policy plain text or HTML (max 2 MB).",
+          "example": "Returns are accepted within 30 days of delivery for unopened items. Refunds are processed within 5-7 business days to your original payment method."
+        },
+        {
+          "name": "privacyPolicy",
+          "type": "string",
+          "required": false,
+          "description": "Optional Privacy Policy plain text or HTML (max 2 MB).",
+          "example": "We collect order and cookie data to fulfill purchases. Under GDPR and CCPA, you have the right to request deletion of your personal data or opt out of targeted advertising."
+        },
+        {
+          "name": "contactPage",
+          "type": "string",
+          "required": false,
+          "description": "Optional Contact / About / Footer merchant identity text or HTML (max 2 MB).",
+          "example": "Lumina Botanicals LLC · Email support@lumina.shop · Phone +1 (415) 890-4210 (Mon-Fri 9am-5pm PST) · 548 Market Street, Suite 41200, San Francisco, CA 94104."
+        },
+        {
+          "name": "sellsInternationally",
+          "type": "boolean",
+          "required": false,
+          "description": "When true, enforces international customs, duties, and import-tax disclosure inside shippingPolicy (default false).",
+          "example": true
+        }
+      ],
+      "sampleInput": {
+        "sellsInternationally": true,
+        "shippingPolicy": "Orders are processed within 1-2 business days. Standard domestic delivery takes 3-5 business days ($5.95 flat rate, free shipping over $50).",
+        "returnPolicy": "Returns are accepted within 30 days of delivery for unopened items. Refunds are processed within 5-7 business days to your original payment method.",
+        "privacyPolicy": "We collect order and cookie data to fulfill purchases. Under GDPR and CCPA, you have the right to request deletion of your personal data or opt out of targeted advertising.",
+        "contactPage": "Lumina Botanicals LLC · Email support@lumina.shop · Phone +1 (415) 890-4210 (Mon-Fri 9am-5pm PST) · 548 Market Street, Suite 41200, San Francisco, CA 94104."
+      },
+      "sampleOutput": {
+        "score": 80,
+        "grade": "B",
+        "gmcReadiness": "needs_fixes",
+        "sellsInternationally": true,
+        "coverage": {
+          "shipping": {
+            "provided": true,
+            "hasHandlingTime": true,
+            "hasTransitWindow": true,
+            "hasShippingCosts": true,
+            "hasIntlCustomsDisclosure": false
+          },
+          "returns": {
+            "provided": true,
+            "hasReturnWindow": true,
+            "returnWindowDays": 30,
+            "hasReturnShippingResponsibility": false,
+            "hasRefundTimeline": true
+          },
+          "privacy": {
+            "provided": true,
+            "hasGdprCcpaRights": true,
+            "hasCollectionDisclosure": true
+          },
+          "contact": {
+            "provided": true,
+            "hasSupportEmail": true,
+            "hasPlaceholderContact": false,
+            "hasPhone": true,
+            "hasPhysicalAddress": true,
+            "hasSupportHours": true,
+            "detectedEmails": [
+              "support@lumina.shop"
+            ],
+            "placeholderEmails": []
+          }
+        },
+        "findings": [
+          {
+            "severity": "high",
+            "ruleId": "POLICY_MISSING_INTL_CUSTOMS_DISCLOSURE",
+            "policy": "shippingPolicy",
+            "message": "Store sells internationally, but shipping policy lacks customs, duties, VAT, or import-tax responsibility disclosure.",
+            "fix": "Explicitly clarify whether international orders ship DDP (duties & taxes included at checkout) or DDU (recipient pays import duties/VAT on delivery)."
+          },
+          {
+            "severity": "high",
+            "ruleId": "POLICY_RETURN_MISSING_FEE_RESPONSIBILITY",
+            "policy": "returnPolicy",
+            "message": "Return policy does not clearly specify who pays return shipping fees (free prepaid label vs buyer-paid / restocking fee).",
+            "fix": "Explicitly disclose whether return shipping is free or paid by the customer (including any restocking fee) to meet GMC return policy requirements."
+          }
+        ],
+        "recommendedClauses": [
+          {
+            "id": "CLAUSE_INTL_CUSTOMS",
+            "policy": "shippingPolicy",
+            "title": "International Customs, Duties & Import Taxes",
+            "clause": "International Shipping & Customs: International orders typically arrive within 7–14 business days. Applicable import duties, customs fees, and local VAT are either calculated transparently at checkout (DDP) or are the responsibility of the recipient upon delivery depending on destination country."
+          },
+          {
+            "id": "CLAUSE_RETURN_SHIPPING_FEE",
+            "policy": "returnPolicy",
+            "title": "Return Shipping Fee Responsibility",
+            "clause": "Return Shipping Fees: Return shipping is free via a prepaid label for damaged, defective, or incorrect items. For buyer-remorse returns, customers are responsible for return shipping costs (no restocking fee applies)."
+          }
+        ]
+      },
+      "sampleTextPreview": "Store Policies & GMC Trust Audit: Score 80/100 (Grade B) · GMC Readiness: NEEDS_FIXES\nCoverage: Shipping=true (handling=true, transit=true), Returns=true (window=30, feeRule=false, refundTime=true), Privacy=true (rights=true), ContactEmail=true (placeholder=false).\nFindings (2) · Recommended Clauses (2):\n- [HIGH] POLICY_MISSING_INTL_CUSTOMS_DISCLOSURE: Store sells internationally, but shipping policy lacks customs, duties, VAT, or import-tax responsibility disclosure.\n- [HIGH] POLICY_RETURN_M...",
+      "durationMs": 2.5,
+      "assertionsPassed": 15,
+      "assertionsTotal": 15
+    },
+    {
+      "name": "audit_utm_pii_links",
+      "title": "Audit Campaign URLs for UTM Taxonomy, PII Leaks & GA4 Channels",
+      "description": "Deterministic campaign URL/UTM taxonomy & PII leak scanner (<= 2,000 URLs, <= 2 MB): detects raw emails, phone numbers, SSNs, and sensitive PII query params (email, phone, first_name, ssn, token, api_key, password) in query strings or paths, enforces lowercase/no-whitespace/non-duplicate UTM hygiene, flags insecure http:// links and unencoded spaces, predicts GA4 default channel groupings, and returns sanitizedUrls[] with PII stripped and UTMs normalized.",
+      "readOnly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputParams": [
+        {
+          "name": "urls",
+          "type": "string[]",
+          "required": false,
+          "description": "Optional array of campaign URLs to audit (max 2,000 URLs total across urls + rawText)."
+        },
+        {
+          "name": "rawText",
+          "type": "string",
+          "required": false,
+          "description": "Optional raw campaign brief, email HTML/text, or ad copy from which http(s) URLs are extracted (max 2 MB)."
+        },
+        {
+          "name": "allowedHosts",
+          "type": "string[]",
+          "required": false,
+          "description": "Optional allowlist of expected storefront hostnames (e.g. [\"www.brand.com\", \"shop.brand.com\"])."
+        }
+      ],
+      "sampleInput": {
+        "allowedHosts": [
+          "www.lumina.shop"
+        ],
+        "urls": [
+          "https://www.lumina.shop/products/serum?email=alex@customer.org&phone=%2B1-415-555-0199&UTM_Source=Klaviyo&utm_medium=Email&utm_campaign=BFCM VIP",
+          "https://www.lumina.shop/products/serum?utm_source=google&utm_medium=cpc&utm_campaign=brand_exact",
+          "https://www.lumina.shop/products/serum?utm_source=meta&UTM_SOURCE=facebook&utm_medium=paid_social&utm_campaign=q4_prospecting"
+        ]
+      },
+      "sampleOutput": {
+        "score": 32,
+        "grade": "F",
+        "summary": {
+          "totalUrls": 3,
+          "validUrls": 3,
+          "malformedUrls": 0,
+          "piiLeakCount": 1,
+          "utmErrorCount": 3,
+          "insecureHttpCount": 0,
+          "unencodedSpaceCount": 1,
+          "duplicateKeyCount": 1,
+          "disallowedHostCount": 0,
+          "unassignedChannelCount": 0
+        },
+        "channelBreakdown": {
+          "Email": 1,
+          "Paid Search": 1,
+          "Paid Social": 1
+        },
+        "findings": [
+          {
+            "severity": "critical",
+            "ruleId": "URL_PII_QUERY_LEAK",
+            "urlIndex": 0,
+            "message": "URL #1 leaks PII in query parameter \"email\" (raw email (a***@customer.org)), risking GA4/ad-platform compliance violations.",
+            "fix": "Strip \"email\" from outbound campaign URLs and pass subscriber identity server-side or via hashed non-PII tokens."
+          },
+          {
+            "severity": "critical",
+            "ruleId": "URL_PII_QUERY_LEAK",
+            "urlIndex": 0,
+            "message": "URL #1 leaks PII in query parameter \"phone\" (phone number pattern), risking GA4/ad-platform compliance violations.",
+            "fix": "Strip \"phone\" from outbound campaign URLs and pass subscriber identity server-side or via hashed non-PII tokens."
+          },
+          {
+            "severity": "high",
+            "ruleId": "URL_DUPLICATE_QUERY_KEY",
+            "urlIndex": 2,
+            "message": "URL #3 contains duplicate query parameter keys (causes unpredictable attribution overrides in GA4).",
+            "fix": "Remove duplicate query keys so each UTM and tracking parameter appears at most once."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "URL_UNENCODED_SPACE",
+            "urlIndex": 0,
+            "message": "URL #1 contains raw unencoded whitespace, which breaks link click tracking in email and SMS clients.",
+            "fix": "Encode spaces or replace spaces inside UTM values with underscores (\"_\")."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "URL_UTM_CASE_OR_WHITESPACE",
+            "urlIndex": 0,
+            "message": "URL #1 uses uppercase characters or whitespace in UTM keys/values (splits GA4 reports into fragmented rows).",
+            "fix": "Standardize all UTM keys and values to lowercase snake_case with zero whitespace."
+          },
+          {
+            "severity": "medium",
+            "ruleId": "URL_UTM_CASE_OR_WHITESPACE",
+            "urlIndex": 2,
+            "message": "URL #3 uses uppercase characters or whitespace in UTM keys/values (splits GA4 reports into fragmented rows).",
+            "fix": "Standardize all UTM keys and values to lowercase snake_case with zero whitespace."
+          }
+        ],
+        "sanitizedUrls": [
+          {
+            "index": 0,
+            "originalUrl": "https://www.lumina.shop/products/serum?email=alex@customer.org&phone=%2B1-415-555-0199&UTM_Source=Klaviyo&utm_medium=Email&utm_campaign=BFCM VIP",
+            "sanitizedUrl": "https://www.lumina.shop/products/serum?utm_source=klaviyo&utm_medium=email&utm_campaign=bfcm_vip",
+            "predictedChannel": "Email",
+            "strippedPiiParams": [
+              "email",
+              "phone"
+            ],
+            "normalizedUtmParams": {
+              "utm_source": "klaviyo",
+              "utm_medium": "email",
+              "utm_campaign": "bfcm_vip"
+            }
+          },
+          {
+            "index": 1,
+            "originalUrl": "https://www.lumina.shop/products/serum?utm_source=google&utm_medium=cpc&utm_campaign=brand_exact",
+            "sanitizedUrl": "https://www.lumina.shop/products/serum?utm_source=google&utm_medium=cpc&utm_campaign=brand_exact",
+            "predictedChannel": "Paid Search",
+            "strippedPiiParams": [],
+            "normalizedUtmParams": {
+              "utm_source": "google",
+              "utm_medium": "cpc",
+              "utm_campaign": "brand_exact"
+            }
+          },
+          {
+            "index": 2,
+            "originalUrl": "https://www.lumina.shop/products/serum?utm_source=meta&UTM_SOURCE=facebook&utm_medium=paid_social&utm_campaign=q4_prospecting",
+            "sanitizedUrl": "https://www.lumina.shop/products/serum?utm_source=meta&utm_medium=paid_social&utm_campaign=q4_prospecting",
+            "predictedChannel": "Paid Social",
+            "strippedPiiParams": [],
+            "normalizedUtmParams": {
+              "utm_source": "meta",
+              "utm_medium": "paid_social",
+              "utm_campaign": "q4_prospecting"
+            }
+          }
+        ]
+      },
+      "sampleTextPreview": "UTM Taxonomy & PII Link Audit: Score 32/100 (Grade F) · 3/3 valid URLs\nSummary: PIILeaks=1, UtmErrors=3, InsecureHttp=0, UnencodedSpaces=1, DuplicateKeys=1.\nGA4 Predicted Channels: Email=1, Paid Search=1, Paid Social=1\nFindings (6):\n- [CRITICAL] URL_PII_QUERY_LEAK: URL #1 leaks PII in query parameter \"email\" (raw email (a***@customer.org)), risking GA4/ad-platform compliance violations.\n- [CRITICAL] URL_PII_QUERY_LEAK: URL #1 leaks PII in query parameter \"phone\" (phone number pattern), riskin...",
+      "durationMs": 1.71,
+      "assertionsPassed": 17,
+      "assertionsTotal": 17
+    }
+  ],
+  "assertionsPassed": 95,
+  "assertionsTotal": 95,
+  "summaryMetrics": [
+    {
+      "label": "Verified tools",
+      "value": 6,
+      "tone": "positive"
+    },
+    {
+      "label": "Real stdio calls",
+      "value": "9/9 passed",
+      "tone": "positive"
+    },
+    {
+      "label": "Assertions",
+      "value": "95/95 passed",
+      "tone": "positive"
+    },
+    {
+      "label": "Mode",
+      "value": "Offline stdio · Read-only",
+      "tone": "neutral"
+    }
+  ]
+}
